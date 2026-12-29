@@ -9,24 +9,47 @@ export default function PricesPage() {
   const [crypto, setCrypto] = useState<Crypto[]>([]);
   const [search, setSearch] = useState("");
 
-useEffect(() => {
-  const load = async () => {
-    const data = await fetchCryptoData();
-    setCrypto(data);
-  };
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval> | undefined;
+    let loading = false;
 
-  // بارگذاری اولیه
-  load();
+    const load = async () => {
+      if (document.hidden || loading) return;
+      loading = true;
+      try {
+        const data = await fetchCryptoData();
+        setCrypto(data);
+      } finally {
+        loading = false;
+      }
+    };
 
-  // رفرش هر ۱ دقیقه (۶۰٬۰۰۰ میلی‌ثانیه)
-  const interval = setInterval(() => {
-    load();
-  }, 60000);
+    const stopPolling = () => {
+      if (interval !== undefined) {
+        clearInterval(interval);
+        interval = undefined;
+      }
+    };
 
-  // پاک کردن interval هنگام خروج از صفحه
-  return () => clearInterval(interval);
+    const startPolling = () => {
+      if (document.hidden || interval !== undefined) return;
+      load();
+      interval = setInterval(load, 60000);
+    };
 
-}, []);
+    const handleVisibilityChange = () => {
+      if (document.hidden) stopPolling();
+      else startPolling();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    startPolling();
+
+    return () => {
+      stopPolling();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
 
   const filtered = crypto.filter(
     (item) =>
@@ -39,9 +62,7 @@ useEffect(() => {
       <h2 className="text-2xl font-bold mb-2">
         قیمت لحظه‌ای ارزهای دیجیتال
       </h2>
-
       <CryptoSearch value={search} onChange={setSearch} />
-
       <CryptoTable data={filtered} />
     </div>
   );

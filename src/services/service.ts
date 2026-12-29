@@ -1,6 +1,4 @@
 // services/cryptoService.ts
-import axios from "axios";
-
 export interface Crypto {
   id: string;
   symbol: string;
@@ -21,8 +19,12 @@ export const fetchCryptoData = async (): Promise<Crypto[]> => {
   const url = "https://api.coinlore.net/api/tickers/";
 
   try {
-    const res = await axios.get<ApiResponse>(url);
-    return res.data.data;
+    const res = await fetch(url);
+    if (!res.ok) {
+      throw new Error(`Crypto API request failed: ${res.status}`);
+    }
+    const data: ApiResponse = await res.json();
+    return data.data;
   } catch (err) {
     console.error("Error fetching crypto data", err);
     return [];

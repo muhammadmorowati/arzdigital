@@ -1,9 +1,11 @@
-import axios from "axios";
-
 export const fetchCoinDetail = async (id: string) => {
   try {
-    const info = await axios.get(`https://api.coinlore.net/api/ticker/?id=${id}`);
-    return info.data[0];
+    const info = await fetch(`https://api.coinlore.net/api/ticker/?id=${id}`);
+    if (!info.ok) {
+      throw new Error(`Coin detail request failed: ${info.status}`);
+    }
+    const data = await info.json();
+    return data[0];
   } catch (err) {
     console.error("Coin detail error:", err);
     return null;
@@ -12,10 +14,13 @@ export const fetchCoinDetail = async (id: string) => {
 
 export const fetchCoinDescription = async (symbol: string) => {
   try {
-    const desc = await axios.get(
+    const desc = await fetch(
       `https://api.coingecko.com/api/v3/coins/${symbol.toLowerCase()}`
     );
-    return desc.data;
+    if (!desc.ok) {
+      throw new Error(`Coin description request failed: ${desc.status}`);
+    }
+    return await desc.json();
   } catch (err) {
     return null;
   }
